@@ -1,34 +1,80 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>WARUNG SENJA</title><style>
-*{box-sizing:border-box;font-family:monospace}body{margin:0;background:#171321;overflow:hidden}
-#ui{position:fixed;top:0;left:0;right:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5}
-.p{background:#000b;color:#fff;padding:6px 9px;border:2px solid #ffca7a;border-radius:8px;font-size:13px}
-canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
-#btn{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;z-index:5}
-button{background:#7a3b1e;color:#fff;border:3px solid #ffca7a;border-radius:12px;padding:14px 18px;font-size:18px}
-#panel{position:fixed;inset:auto 10px 82px 10px;background:#fff3d6;color:#332211;border:4px solid #7a3b1e;border-radius:14px;padding:12px;display:none;z-index:6;max-height:55dvh;overflow:auto}
-#panel button{padding:9px 11px;font-size:14px;margin:4px}</style></head><body>
-<div id="ui"></div><canvas id="c" width="960" height="540"></canvas><div id="panel"></div>
-<div id="btn"><div><button id="L">◀</button> <button id="R">▶</button></div><button id="A">AKSI</button></div>
+<title>Warung Pixel</title>
+<style>
+body{margin:0;background:#1b1035;font-family:monospace;color:#fff8e1;text-align:center}
+canvas{width:100vw;max-width:900px;aspect-ratio:16/9;background:#87ceeb;display:block;margin:auto;image-rendering:pixelated}
+button{font-family:monospace;font-size:18px;padding:12px 18px;margin:6px;border:0;border-radius:10px;background:#2e7d32;color:white}
+button:active{transform:scale(.96)} .bahan{background:#fff3d6;color:#4e342e}
+#info{padding:8px;font-size:18px}
+</style></head><body>
+<canvas id="c" width="960" height="540"></canvas>
+<div id="info">WARUNG PIXEL - Gerobak kecil di ujung gang</div>
+<div id="tombol"></div>
 <script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
-let S=JSON.parse(localStorage.warungSenja||'null')||{day:1,money:20000,open:false,up:0,inv:{Beras:8,Mie:8,Telur:8,Teh:8,Kopi:8,Ayam:5,Gula:8,Bumbu:8},served:0};
-let px=480,cam=0,walk=0,moving=false,time=15,weather='Cerah',cust=null,cook=null,msg='Dekati gerobak, pencet AKSI';
-const menus={'Nasi Goreng':{need:['Beras','Telur','Bumbu'],price:15000,icon:'🍚'},'Mie Goreng':{need:['Mie','Telur','Bumbu'],price:13000,icon:'🍜'},'Telur Goreng':{need:['Telur','Bumbu'],price:8000,icon:'🍳'},'Es Teh':{need:['Teh','Gula'],price:5000,icon:'🧋'},'Kopi':{need:['Kopi','Gula'],price:7000,icon:'☕'},'Ayam Goreng':{need:['Ayam','Bumbu'],price:18000,icon:'🍗'}};
-const names=['Bu Ani','Pak RT','Freelancer','Anak Sekolah','Ojek Online','Bu Tini'];
-function save(){localStorage.warungSenja=JSON.stringify(S)}
-function ui(){document.getElementById('ui').innerHTML=`<span class=p>Hari ${S.day}</span><span class=p>${String(Math.floor(time)).padStart(2,'0')}:00</span><span class=p>${weather}</span><span class=p>Rp ${S.money.toLocaleString('id')}</span><span class=p>${S.open?'🟢 BUKA':'🔴 TUTUP'}</span><span class=p>${msg}</span>`}
-function R(a,b,w,h,c){x.fillStyle=c;x.fillRect(a-cam,b,w,h)}
-function T(t,a,b,c='#fff',s=17){x.fillStyle=c;x.font='bold '+s+'px monospace';x.fillText(t,a-cam,b)}
-function tree(a,s=1){R(a,330,14*s,115,'#5b3a22');for(let i=0;i<26;i++){let dx=((i*37)%110-55)*s,dy=((i*53)%90-70)*s;
-x.fillStyle=['#2e6b34','#3f8a44','#57a773'][i%3];x.beginPath();x.arc(a+7-cam+dx,300+dy,30*s,0,7);x.fill()}}
-function house(a,c,dark,label){R(a,255,265,190,c);R(a+235,255,30,190,dark);
-for(let j=0;j<9;j++)for(let i=0;i<8;i++)R(a+12+i*32+(j%2)*14,268+j*20,18,3,'#0002');
-for(let i=0;i<7;i++){R(a-18+i*7,202+i*8,300-i*14,13,'#a83c2a');for(let k=0;k<16;k++)R(a-8+i*7+k*18,202+i*8,3,13,'#7e2a1e')}
-R(a+38,322,58,123,'#5b341f');R(a+46,332,42,42,'#7a4a2a');R(a+86,385,6,6,'#ffca7a');
-R(a+140,302,82,72,'#8a5a33');R(a+148,310,66,56,time>17?'#ffd97a':'#bfe3f2');R(a+178,310,5,56,'#8a5a33');
-R(a+148,310,18,56,'#d94f6a');R(a+196,310,18,56,'#d94f6a');
-R(a+25,282,190,26,'#fff3d6');T(label,a+35,300,'#7a3b1e',16);
-R(a+120,405,26,22,'#b56545');tree(a+245,.55)}
-function person(a,y,shirt,pants='#26324d',skin='#c68642'){let s=moving?Math.sin(walk)*7:0,b
+const x=document.getElementById('c').getContext('2d'),info=document.getElementById('info'),T=document.getElementById('tombol');
+let layar='menu',hari=1,duit=50000,px=180,buka=false,pelanggan=null,langkah=0,terjual=0,pemasukan=0,sabar=45;
+const resep=[['Nasi','🍚'],['Telur','🥚'],['Cabai','🌶️'],['Bawang','🧅'],['Kecap','🍶']];
+function tombol(teks,fn,cls=''){let b=document.createElement('button');b.textContent=teks;b.className=cls;b.onclick=fn;T.appendChild(b)}
+function gambar(){
+ x.fillStyle=layar=='menu'?'#241447':'#8fd3f4';x.fillRect(0,0,960,540);
+ x.fillStyle='#ffe082';x.beginPath();x.arc(layar=='menu'?820:860,80,38,0,7);x.fill();
+ x.fillStyle='#5d4037';x.fillRect(0,430,960,110);
+ // rumah
+ [[40,'#ffccbc'],[700,'#c8e6c9']].forEach(([a,w])=>{x.fillStyle=w;x.fillRect(a,250,180,180);x.fillStyle='#b71c1c';x.beginPath();x.moveTo(a-15,255);x.lineTo(a+90,180);x.lineTo(a+195,255);x.fill()});
+ // gerobak
+ x.fillStyle='#2e7d32';x.fillRect(400,270,190,150);x.fillStyle='#1b5e20';x.fillRect(380,235,230,45);
+ x.fillStyle='#fff8e1';x.font='bold 24px monospace';x.textAlign='center';x.fillText('WARUNG PIXEL',495,265);
+ x.font='20px monospace';x.fillText(buka?'🟢 BUKA':'🔴 TUTUP',495,340);
+ x.fillStyle='#263238';x.beginPath();x.arc(440,445,24,0,7);x.arc(555,445,24,0,7);x.fill();
+ // karakter
+ x.font='64px serif';x.fillText('🧑🏽',px,430);x.font='36px serif';x.fillText('🐱',650,450);
+ if(pelanggan){x.font='64px serif';x.fillText(pelanggan.emoji,660,430);
+  x.fillStyle='#fff8e1';x.fillRect(590,210,230,95);x.fillStyle='#4e342e';x.font='bold 21px monospace';
+  x.fillText(pelanggan.nama,705,240);x.font='19px monospace';x.fillText('Pesan: Nasi Goreng',705,270);
+  x.fillStyle='#c8e6c9';x.fillRect(615,285,180,10);x.fillStyle='#2e7d32';x.fillRect(615,285,180*Math.max(sabar,0)/45,10);}
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(15,15,300,62);x.fillStyle='white';x.textAlign='left';x.font='bold 23px monospace';
+ x.fillText('HARI '+hari+'  PAGI',30,42);x.fillText('RP '+duit.toLocaleString('id-ID'),30,70);
+ if(layar=='menu'){x.textAlign='center';x.font='bold 76px monospace';x.fillStyle='#ffe082';x.fillText('WARUNG PIXEL',480,150);
+  x.font='24px monospace';x.fillStyle='white';x.fillText('Gerobak kecil di ujung gang',480,195)}
+ if(layar=='masak'){x.fillStyle='rgba(62,39,35,.94)';x.fillRect(120,90,720,360);x.fillStyle='#fff8e1';x.textAlign='center';
+  x.font='bold 34px monospace';x.fillText('🍳 MASAK NASI GORENG',480,145);x.font='24px monospace';
+  x.fillText('Urutan: '+resep.map(r=>r[1]).join(' → '),480,195);
+  x.font='70px serif';x.fillText(langkah>=5?'🍛':'🍳',480,310);x.font='23px monospace';
+  x.fillText(langkah>=5?'Matang! Siap disajikan':'Masukkan: '+resep[langkah][0],480,380)}
+ if(layar=='ringkas'){x.fillStyle='#fff8e1';x.fillRect(280,70,400,400);x.fillStyle='#4e342e';x.textAlign='center';
+  x.font='bold 32px monospace';x.fillText('RINGKASAN HARI '+hari,480,130);x.font='25px monospace';
+  x.fillText('Pemasukan Rp '+pemasukan.toLocaleString('id-ID'),480,200);
+  x.fillText('Pesanan dilayani '+terjual,480,255);x.fillText('Duit sekarang Rp '+duit.toLocaleString('id-ID'),480,310);
+  x.font='55px serif';x.fillText('🐱💤',480,400)}
+}
+function ui(){T.innerHTML='';gambar();
+ if(layar=='menu'){info.textContent='Tekan MULAI buat buka hari pertama';tombol('▶ MULAI',()=>{layar='jalan';ui()})}
+ else if(layar=='jalan'){
+  tombol('◀',()=>{px=Math.max(60,px-45);ui()});tombol('▶',()=>{px=Math.min(900,px+45);ui()});
+  if(!buka){info.textContent='Jalan ke gerobak, terus buka warungnya';
+   tombol('BUKA WARUNG',()=>{if(px<330||px>660){info.textContent='Deketin gerobaknya dulu bos'}else{buka=true;datang()}ui()})}
+  else if(pelanggan){info.textContent=pelanggan.nama+' nunggu, sabar '+Math.ceil(sabar)+' detik';
+   tombol('🍳 MASAK',()=>{layar='masak';langkah=0;ui()});tombol('TUTUP HARI',tutup)}
+  else{info.textContent='Nunggu pelanggan berikutnya...';tombol('TUTUP HARI',tutup)}
+ }
+ else if(layar=='masak'){
+  resep.forEach(([nama,emoji],i)=>tombol(emoji+' '+nama,()=>{
+   if(i==langkah){langkah++;info.textContent='Betul!'}else{info.textContent='Salah urutan, tapi gak gosong kok'}
+   if(langkah>=5){} ui(); if(langkah>=5)ui();
+  },'bahan'));
+  if(langkah>=5)tombol('⭐ SAJIKAN',sajikan);
+ }
+ else if(layar=='ringkas'){info.textContent='Hari selesai bos';tombol('🌙 TIDUR',()=>{
+  hari++;terjual=0;pemasukan=0;buka=false;pelanggan=null;px=180;layar='jalan';ui()})}
+}
+function datang(){const p=[['Bu Ani','👵🏽'],['Freelancer','🧑🏻‍💻'],['Pak RT','👨🏽'],['Anak Kos','🧑🏽‍🎓']];
+ let a=p[Math.floor(Math.random()*p.length)];pelanggan={nama:a[0],emoji:a[1]};sabar=45}
+function sajikan(){let harga=15000;duit+=harga;pemasukan+=harga;terjual++;pelanggan=null;layar='jalan';
+ info.textContent='⭐⭐⭐⭐ Enak! +Rp 15.000';ui();setTimeout(()=>{if(buka&&layar=='jalan'){datang();ui()}},1800)}
+function tutup(){layar='ringkas';buka=false;pelanggan=null;ui()}
+setInterval(()=>{if(pelanggan&&layar!='menu'){sabar-=.25;if(sabar<=0){info.textContent=pelanggan.nama+' pergi kelamaan nunggu';pelanggan=null;
+ setTimeout(()=>{if(buka){datang();ui()}},1500)}gambar();
+ if(layar=='jalan'&&pelanggan)info.textContent=pelanggan.nama+' nunggu, sabar '+Math.ceil(sabar)+' detik'}},250);
+ui();
+</script></body></html>
