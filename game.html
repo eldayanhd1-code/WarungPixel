@@ -2,79 +2,86 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Warung Pixel</title>
 <style>
-body{margin:0;background:#1b1035;font-family:monospace;color:#fff8e1;text-align:center}
-canvas{width:100vw;max-width:900px;aspect-ratio:16/9;background:#87ceeb;display:block;margin:auto;image-rendering:pixelated}
-button{font-family:monospace;font-size:18px;padding:12px 18px;margin:6px;border:0;border-radius:10px;background:#2e7d32;color:white}
-button:active{transform:scale(.96)} .bahan{background:#fff3d6;color:#4e342e}
-#info{padding:8px;font-size:18px}
+body{margin:0;background:#160d2e;font-family:monospace;color:#fff8e1;text-align:center;overflow-x:hidden}
+canvas{width:100vw;max-width:960px;aspect-ratio:16/9;display:block;margin:auto;image-rendering:pixelated;background:#8fd3f4}
+button{font-family:monospace;font-weight:bold;font-size:17px;padding:12px 16px;margin:5px;border:3px solid #123d18;border-radius:12px;background:#2e7d32;color:#fff;box-shadow:0 4px 0 #123d18}
+button:active{transform:translateY(3px);box-shadow:none}.bahan{background:#fff3d6;color:#4e342e;border-color:#8d6e63;box-shadow:0 4px 0 #8d6e63}
+#info{padding:8px;font-size:18px;min-height:24px}
 </style></head><body>
-<canvas id="c" width="960" height="540"></canvas>
-<div id="info">WARUNG PIXEL - Gerobak kecil di ujung gang</div>
-<div id="tombol"></div>
+<canvas id="c" width="960" height="540"></canvas><div id="info"></div><div id="tombol"></div>
 <script>
-const x=document.getElementById('c').getContext('2d'),info=document.getElementById('info'),T=document.getElementById('tombol');
-let layar='menu',hari=1,duit=50000,px=180,buka=false,pelanggan=null,langkah=0,terjual=0,pemasukan=0,sabar=45;
-const resep=[['Nasi','🍚'],['Telur','🥚'],['Cabai','🌶️'],['Bawang','🧅'],['Kecap','🍶']];
-function tombol(teks,fn,cls=''){let b=document.createElement('button');b.textContent=teks;b.className=cls;b.onclick=fn;T.appendChild(b)}
+const cv=document.getElementById('c'),x=cv.getContext('2d'),info=document.getElementById('info'),T=document.getElementById('tombol');
+let layar='menu',hari=1,duit=50000,px=170,arah=1,jalan=0,buka=false,pel=null,terjual=0,pemasukan=0,sabar=50,t=0;
+let tahap='potong',potong=0,langkah=0,jarum=0,naik=true,bintang=0;
+const MENU=[
+{nama:'Nasi Goreng',harga:15000,bahan:[['Nasi','🍚'],['Telur','🥚'],['Bawang','🧅'],['Kecap','🍶']]},
+{nama:'Telur Dadar',harga:10000,bahan:[['Telur','🥚'],['Bawang','🧅'],['Garam','🧂']]},
+{nama:'Mie Goreng',harga:13000,bahan:[['Mie','🍜'],['Telur','🥚'],['Cabai','🌶️'],['Kecap','🍶']]}];
+function R(a,b,w,h,c){x.fillStyle=c;x.fillRect(a,b,w,h)}
+function teks(s,a,b,uk=22,c='#fff',rata='center'){x.fillStyle=c;x.font='bold '+uk+'px monospace';x.textAlign=rata;x.fillText(s,a,b)}
+function orang(a,b,baju,kulit='#c68642',rambut='#263238',fase=0){
+ let k=Math.sin(fase)*7;
+ R(a-13,b-52,10,42,'#37474f');R(a+4,b-52,10,42,'#37474f'); // kaki
+ R(a-16+k*.4,b-12,15,8,'#212121');R(a+3-k*.4,b-12,15,8,'#212121'); // sepatu
+ R(a-18,b-98,36,50,baju);R(a-27,b-94,10,38,kulit);R(a+17,b-94,10,38,kulit); // badan tangan
+ R(a-16,b-132,32,36,kulit);R(a-17,b-140,34,16,rambut);R(a-17,b-128,6,18,rambut); // kepala
+ R(a-8,b-114,5,6,'#212121');R(a+5,b-114,5,6,'#212121');R(a-4,b-103,10,3,'#8d4e2f');}
+function rumah(a,w,dinding,atap,label){
+ R(a,255,w,180,dinding);x.fillStyle=atap;x.beginPath();x.moveTo(a-18,260);x.lineTo(a+w/2,175);x.lineTo(a+w+18,260);x.fill();
+ R(a+22,300,52,62,'#b3e5fc');R(a+22,300,52,6,'#6d4c41');R(a+45,300,6,62,'#6d4c41');
+ R(a+w-78,315,54,120,'#6d4c41');R(a+w-36,372,7,7,'#ffd54f');
+ R(a+18,385,70,34,'#fff8e1');teks(label,a+53,407,15,'#4e342e');
+ for(let i=0;i<w;i+=24)R(a+i,425,7,28,'#8d6e63');}
+function gerobak(){
+ R(385,300,220,128,'#2e7d32');R(385,300,220,14,'#1b5e20');
+ R(405,322,105,62,'#c8f4ff');R(405,322,105,8,'#795548');R(455,322,6,62,'#795548'); // etalase
+ R(420,352,24,24,'#ffecb3');R(462,352,24,24,'#ffcdd2');teks('🍜',432,372,20);teks('🥚',474,372,20);
+ R(525,330,62,48,'#455a64');R(520,322,72,12,'#263238');teks('♨️',556,318,24); // panci
+ x.fillStyle='#1b5e20';x.beginPath();x.moveTo(360,300);x.lineTo(495,232);x.lineTo(630,300);x.fill();
+ R(408,252,174,38,'#fff8e1');teks('WARUNG PIXEL',495,278,22,'#1b5e20');
+ R(452,392,86,30,buka?'#43a047':'#c62828');teks(buka?'BUKA':'TUTUP',495,414,20);
+ [425,565].forEach(a=>{x.fillStyle='#263238';x.beginPath();x.arc(a,448,25,0,7);x.fill();x.fillStyle='#90a4ae';x.beginPath();x.arc(a,448,9,0,7);x.fill()});
+ R(612,345,54,76,'#fff8e1');teks('MENU',639,366,15,'#4e342e');teks('Nasi 15K',639,388,13,'#4e342e');teks('Mie 13K',639,406,13,'#4e342e');}
+function latar(){
+ let g=x.createLinearGradient(0,0,0,540);g.addColorStop(0,layar=='menu'?'#241447':'#64b5f6');g.addColorStop(.75,layar=='menu'?'#4a2c6d':'#bbdefb');x.fillStyle=g;x.fillRect(0,0,960,540);
+ x.fillStyle=layar=='menu'?'#fff9c4':'#ffecb3';x.beginPath();x.arc(862,72,36,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.92)';[0,1,2].forEach(i=>{let a=((t*12+i*340)%1150)-100;x.beginPath();x.ellipse(a,72+i*38,62,22,0,0,7);x.ellipse(a+42,62+i*38,44,18,0,0,7);x.fill()});
+ rumah(28,205,'#ffccbc','#b71c1c','RUMAHKU');rumah(725,205,'#c8e6c9','#33691e','WARUNG MAKMUR');
+ R(255,300,12,140,'#5d4037');x.fillStyle='#2e7d32';x.beginPath();x.arc(261,272,58,0,7);x.arc(222,300,42,0,7);x.arc(300,300,42,0,7);x.fill();
+ R(678,190,8,250,'#4e342e');R(648,205,68,7,'#4e342e');x.strokeStyle='#263238';x.beginPath();x.moveTo(0,205);x.quadraticCurveTo(480,250,960,200);x.stroke();
+ R(0,435,960,105,'#6d4c41');R(0,435,960,16,'#a1887f');
+ for(let i=0;i<960;i+=90)R(i,492,48,8,'#fff8e1');
+ gerobak();teks('🐱',330,462,34);}
+function hud(){R(14,14,315,64,'rgba(0,0,0,.58)');teks('HARI '+hari+'  PAGI',30,42,23,'#fff','left');teks('RP '+duit.toLocaleString('id-ID'),30,70,23,'#ffe082','left')}
 function gambar(){
- x.fillStyle=layar=='menu'?'#241447':'#8fd3f4';x.fillRect(0,0,960,540);
- x.fillStyle='#ffe082';x.beginPath();x.arc(layar=='menu'?820:860,80,38,0,7);x.fill();
- x.fillStyle='#5d4037';x.fillRect(0,430,960,110);
- // rumah
- [[40,'#ffccbc'],[700,'#c8e6c9']].forEach(([a,w])=>{x.fillStyle=w;x.fillRect(a,250,180,180);x.fillStyle='#b71c1c';x.beginPath();x.moveTo(a-15,255);x.lineTo(a+90,180);x.lineTo(a+195,255);x.fill()});
- // gerobak
- x.fillStyle='#2e7d32';x.fillRect(400,270,190,150);x.fillStyle='#1b5e20';x.fillRect(380,235,230,45);
- x.fillStyle='#fff8e1';x.font='bold 24px monospace';x.textAlign='center';x.fillText('WARUNG PIXEL',495,265);
- x.font='20px monospace';x.fillText(buka?'🟢 BUKA':'🔴 TUTUP',495,340);
- x.fillStyle='#263238';x.beginPath();x.arc(440,445,24,0,7);x.arc(555,445,24,0,7);x.fill();
- // karakter
- x.font='64px serif';x.fillText('🧑🏽',px,430);x.font='36px serif';x.fillText('🐱',650,450);
- if(pelanggan){x.font='64px serif';x.fillText(pelanggan.emoji,660,430);
-  x.fillStyle='#fff8e1';x.fillRect(590,210,230,95);x.fillStyle='#4e342e';x.font='bold 21px monospace';
-  x.fillText(pelanggan.nama,705,240);x.font='19px monospace';x.fillText('Pesan: Nasi Goreng',705,270);
-  x.fillStyle='#c8e6c9';x.fillRect(615,285,180,10);x.fillStyle='#2e7d32';x.fillRect(615,285,180*Math.max(sabar,0)/45,10);}
- x.fillStyle='rgba(0,0,0,.55)';x.fillRect(15,15,300,62);x.fillStyle='white';x.textAlign='left';x.font='bold 23px monospace';
- x.fillText('HARI '+hari+'  PAGI',30,42);x.fillText('RP '+duit.toLocaleString('id-ID'),30,70);
- if(layar=='menu'){x.textAlign='center';x.font='bold 76px monospace';x.fillStyle='#ffe082';x.fillText('WARUNG PIXEL',480,150);
-  x.font='24px monospace';x.fillStyle='white';x.fillText('Gerobak kecil di ujung gang',480,195)}
- if(layar=='masak'){x.fillStyle='rgba(62,39,35,.94)';x.fillRect(120,90,720,360);x.fillStyle='#fff8e1';x.textAlign='center';
-  x.font='bold 34px monospace';x.fillText('🍳 MASAK NASI GORENG',480,145);x.font='24px monospace';
-  x.fillText('Urutan: '+resep.map(r=>r[1]).join(' → '),480,195);
-  x.font='70px serif';x.fillText(langkah>=5?'🍛':'🍳',480,310);x.font='23px monospace';
-  x.fillText(langkah>=5?'Matang! Siap disajikan':'Masukkan: '+resep[langkah][0],480,380)}
- if(layar=='ringkas'){x.fillStyle='#fff8e1';x.fillRect(280,70,400,400);x.fillStyle='#4e342e';x.textAlign='center';
-  x.font='bold 32px monospace';x.fillText('RINGKASAN HARI '+hari,480,130);x.font='25px monospace';
-  x.fillText('Pemasukan Rp '+pemasukan.toLocaleString('id-ID'),480,200);
-  x.fillText('Pesanan dilayani '+terjual,480,255);x.fillText('Duit sekarang Rp '+duit.toLocaleString('id-ID'),480,310);
-  x.font='55px serif';x.fillText('🐱💤',480,400)}
-}
-function ui(){T.innerHTML='';gambar();
- if(layar=='menu'){info.textContent='Tekan MULAI buat buka hari pertama';tombol('▶ MULAI',()=>{layar='jalan';ui()})}
- else if(layar=='jalan'){
-  tombol('◀',()=>{px=Math.max(60,px-45);ui()});tombol('▶',()=>{px=Math.min(900,px+45);ui()});
-  if(!buka){info.textContent='Jalan ke gerobak, terus buka warungnya';
-   tombol('BUKA WARUNG',()=>{if(px<330||px>660){info.textContent='Deketin gerobaknya dulu bos'}else{buka=true;datang()}ui()})}
-  else if(pelanggan){info.textContent=pelanggan.nama+' nunggu, sabar '+Math.ceil(sabar)+' detik';
-   tombol('🍳 MASAK',()=>{layar='masak';langkah=0;ui()});tombol('TUTUP HARI',tutup)}
-  else{info.textContent='Nunggu pelanggan berikutnya...';tombol('TUTUP HARI',tutup)}
- }
+ latar();hud();
+ if(layar=='menu'){teks('WARUNG PIXEL',480,128,72,'#ffe082');teks('Gerobak kecil di ujung gang',480,168,25);orang(px,462,'#00897b',undefined,undefined,t*6)}
+ else if(layar=='jalan'){orang(px,462,'#00897b',undefined,undefined,jalan);
+  if(pel){orang(pel.x,462,pel.baju,pel.kulit,pel.rambut,pel.x*.12);
+   if(pel.x<=680){R(575,190,250,104,'#fff8e1');teks(pel.nama,700,222,23,'#4e342e');teks('Pesan: '+pel.menu.nama,700,252,20,'#4e342e');
+   R(600,268,200,12,'#ffcdd2');R(600,268,200*Math.max(sabar,0)/50,12,'#43a047')}}}
  else if(layar=='masak'){
-  resep.forEach(([nama,emoji],i)=>tombol(emoji+' '+nama,()=>{
-   if(i==langkah){langkah++;info.textContent='Betul!'}else{info.textContent='Salah urutan, tapi gak gosong kok'}
-   if(langkah>=5){} ui(); if(langkah>=5)ui();
-  },'bahan'));
-  if(langkah>=5)tombol('⭐ SAJIKAN',sajikan);
- }
- else if(layar=='ringkas'){info.textContent='Hari selesai bos';tombol('🌙 TIDUR',()=>{
-  hari++;terjual=0;pemasukan=0;buka=false;pelanggan=null;px=180;layar='jalan';ui()})}
-}
-function datang(){const p=[['Bu Ani','👵🏽'],['Freelancer','🧑🏻‍💻'],['Pak RT','👨🏽'],['Anak Kos','🧑🏽‍🎓']];
- let a=p[Math.floor(Math.random()*p.length)];pelanggan={nama:a[0],emoji:a[1]};sabar=45}
-function sajikan(){let harga=15000;duit+=harga;pemasukan+=harga;terjual++;pelanggan=null;layar='jalan';
- info.textContent='⭐⭐⭐⭐ Enak! +Rp 15.000';ui();setTimeout(()=>{if(buka&&layar=='jalan'){datang();ui()}},1800)}
-function tutup(){layar='ringkas';buka=false;pelanggan=null;ui()}
-setInterval(()=>{if(pelanggan&&layar!='menu'){sabar-=.25;if(sabar<=0){info.textContent=pelanggan.nama+' pergi kelamaan nunggu';pelanggan=null;
- setTimeout(()=>{if(buka){datang();ui()}},1500)}gambar();
- if(layar=='jalan'&&pelanggan)info.textContent=pelanggan.nama+' nunggu, sabar '+Math.ceil(sabar)+' detik'}},250);
-ui();
-</script></body></html>
+  R(70,92,820,356,'#4e342e');R(70,92,820,58,'#6d4c41');teks('🍳 '+pel.menu.nama.toUpperCase(),480,132,34,'#ffe082');
+  R(110,330,740,92,'#8d6e63');for(let i=0;i<8;i++)R(110,330+i*12,740,3,'#6d4c41'); // meja
+  R(150,250,220,82,'#d7a86e');teks('🔪',330,292,42); // talenan
+  for(let i=0;i<3;i++)teks(i<potong?'🌶️':'🫑',205+i*48,300,38);
+  x.fillStyle='#263238';x.beginPath();x.ellipse(620,302,118,42,0,0,7);x.fill();R(725,292,92,14,'#37474f'); // wajan
+  x.fillStyle=langkah>0?'#f4a259':'#546e7a';x.beginPath();x.ellipse(620,294,96,30,0,0,7);x.fill();
+  if(langkah>0)teks('♨️ ♨️',620,248,30);
+  R(560,352,120,18,'#263238');x.fillStyle='#29b6f6';for(let i=0;i<6;i++){x.beginPath();x.moveTo(570+i*19,352);x.lineTo(579+i*19,332);x.lineTo(588+i*19,352);x.fill()}
+  if(tahap=='aduk'){R(300,392,360,24,'#ffcdd2');R(455,392,110,24,'#43a047');R(300+jarum*3.6,386,8,36,'#fff')}
+  teks(tahap=='potong'?'Potong cabai! Tap POTONG 3x ('+potong+'/3)':tahap=='bahan'?'Masukkan: '+pel.menu.bahan[langkah][0]:tahap=='aduk'?'STOP jarum di zona hijau!':'⭐'.repeat(bintang)+' Matang!',480,190,27,'#fff8e1');}
+ else if(layar=='ringkas'){R(270,62,420,416,'#fff8e1');teks('RINGKASAN HARI '+hari,480,128,34,'#4e342e');
+  teks('Pemasukan Rp '+pemasukan.toLocaleString('id-ID'),480,198,25,'#4e342e');teks('Pesanan dilayani '+terjual,480,254,25,'#4e342e');
+  teks('Duit Rp '+duit.toLocaleString('id-ID'),480,310,25,'#2e7d32');teks('🐱💤',480,402,58)}}
+function tombol(s,fn,cls=''){let b=document.createElement('button');b.textContent=s;b.className=cls;b.onclick=fn;T.appendChild(b)}
+function ui(){T.innerHTML='';
+ if(layar=='menu'){info.textContent='Warung Pixel v0.2';tombol('▶ MULAI',()=>{layar='jalan';ui()})}
+ else if(layar=='jalan'){
+  tombol('◀ JALAN',()=>{px=Math.max(70,px-42);jalan+=2});
+  tombol('JALAN ▶',()=>{px=Math.min(890,px+42);jalan+=2});
+  if(!buka){info.textContent='Jalan ke gerobak, terus buka warungnya';
+   tombol('BUKA WARUNG',()=>{if(px<300||px>690)info.textContent='Deketin gerobaknya dulu bos';else{buka=true;datang()}ui()})}
+  else if(pel&&pel.x<=680){info.textContent=pel.nama+' pesan '+pel.menu.nama+', sabar '+Math.ceil(sabar)+' detik';
+   tombol('🍳 MASAK',()=>{layar='masak';tahap='potong';potong=0;langkah=0;ui()});tombol('TUTUP HARI',tutup)}
+  else{info.textContent='Pelanggan lagi jalan datang...';tombol('TUT
