@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>WARUNG SENJA</title>
+<style>
+*{box-sizing:border-box;font-family:monospace}body{margin:0;background:#171321;color:#fff;overflow:hidden}
+#ui{position:fixed;top:0;left:0;right:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5}
+.p{background:#000a;padding:6px 9px;border:2px solid #ffca7a;border-radius:8px;font-size:13px}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
+#btn{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;z-index:5}
+button{background:#7a3b1e;color:#fff;border:3px solid #ffca7a;border-radius:12px;padding:14px 18px;font-size:18px}
+#panel{position:fixed;inset:auto 10px 82px 10px;background:#fff3d6;color:#332211;border:4px solid #7a3b1e;border-radius:14px;padding:12px;display:none;z-index:6;max-height:55dvh;overflow:auto}
+#panel button{padding:9px 11px;font-size:14px;margin:4px}
+</style></head><body>
+<div id="ui"></div><canvas id="c" width="960" height="540"></canvas>
+<div id="panel"></div>
+<div id="btn"><div><button id="L">◀</button> <button id="R">▶</button></div>
+<button id="A">AKSI</button></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+let S=JSON.parse(localStorage.warungSenja||'null')||{day:1,money:20000,open:false,up:0,
+inv:{Beras:8,Mie:8,Telur:8,Teh:8,Kopi:8,Ayam:5,Gula:8,Bumbu:8},served:0};
+let px=480,cam=0,dir=1,walk=0,time=8,weather=Math.random()<.3?'Hujan':'Cerah',cust=null,cook=null,msg='Jalan ke gerobak, pencet AKSI buat BUKA';
+const menus={'Nasi Goreng':{need:['Beras','Telur','Bumbu'],price:15000,icon:'🍚'},
+'Mie Goreng':{need:['Mie','Telur','Bumbu'],price:13000,icon:'🍜'},
+'Telur Goreng':{need:['Telur','Bumbu'],price:8000,icon:'🍳'},
+'Es Teh':{need:['Teh','Gula'],price:5000,icon:'🧋'},'Kopi':{need:['Kopi','Gula'],price:7000,icon:'☕'},
+'Ayam Goreng':{need:['Ayam','Bumbu'],price:18000,icon:'🍗'}};
+const names=['Bu Ani','Pak RT','Freelancer','Anak Sekolah','Ojek Online','Bu Tini'];
+function save(){localStorage.warungSenja=JSON.stringify(S)}
+function ui(){document.getElementById('ui').innerHTML=
+`<span class=p>☀ Hari ${S.day}</span><span class=p>🕐 ${String(Math.floor(time)).padStart(2,'0')}:00</span>
+<span class=p>${weather=='Hujan'?'🌧':'☀'} ${weather}</span><span class=p>💰 Rp ${S.money.toLocaleString('id')}</span>
+<span class=p>${S.open?'🟢 BUKA':'🔴 TUTUP'}</span><span class=p>${msg}</span>`}
+function rect(a,b,w,h,c){x.fillStyle=c;x.fillRect(a-cam,b,w,h)}
+function txt(t,a,b,c='#fff',s=18){x.fillStyle=c;x.font='bold '+s+'px monospace';x.fillText(t,a-cam,b)}
+function house(a,c,roof,label){rect(a,250,260,190,c);for(let i=0;i<6;i++)rect(a-15+i*8,205+i*7,290-i*16,12,roof);
+rect(a+35,320,55,120,'#6b3a22');rect(a+135,305,75,65,'#ffe6a3');rect(a+168,305,6,65,'#6b3a22');
+if(label)txt(label,a+25,290,'#fff',17)}
+function person(a,y,shirt,skin='#c68642',hair='#201612'){let s=Math.sin(walk)*5;
+rect(a-8,y-72,18,20,skin);rect(a-10,y-78,22,12,hair);rect(a-11,y-52,24,38,shirt);
+rect(a-11+s,y-14,9,34,'#26324d');rect(a+4-s,y-14,9,34,'#1c263d');rect(a-14+s,y+18,15,6,'#111');rect(a+2-s,y+18,15,6,'#111')}
+function draw(){let night=time>18||time<6,sore=time>=16&&time<=18;
+x.fillStyle=night?'#1d1b3d':sore?'#f2a65a':'#79b7e8';x.fillRect(0,0,960,540);
+x.fillStyle=night?'#fff8c9':'#fff3a0';x.beginPath();x.arc(850,70,night?24:36,0,7);x.fill();
+house(-100,'#9fc6a8','#b84a32','GG. MELATI');house(250,'#e8a7a0','#c6533a','GAS & GALON');
+house(650,'#f0c9a8','#b84a32','RUMAHKU');house(1050,'#c9d6c5','#a84332','WARUNG BU TINI');
+house(1450,'#f2d38b','#b84a32','PASAR');house(1850,'#b8d8e8','#96503a','TOKO BAHAN');
+for(let i=0;i<5;i++){let a=i*520+80;rect(a,150,10,300,'#4a4038');x.strokeStyle='#222';x.beginPath();
+x.moveTo(a-cam,165);x.quadraticCurveTo(a+260-cam,215,a+520-cam,165);x.stroke();
+if(night){x.fillStyle='#ffe89a88';x.beginPath();x.arc(a-cam,180,55,0,7);x.fill()}}
+rect(-300,440,2600,100,'#3c3f4a');rect(-300,438,2600,8,'#777');
+for(let i=0;i<30;i++)rect(i*90,492,45,5,'#ddd');
+/* gerobak */
+let g=430;rect(g,330,230,105,'#2f7f86');rect(g-15,300,260,22,'#57b7bd');
+for(let i=0;i<8;i++)rect(g+i*29,322,15,18,i%2?'#fff':'#d94f3d');
+rect(g+15,345,195,48,'#5b341f');txt('KOPI & TEH',g+48,425,'#ffe6a3',24);
+x.fillStyle='#222';x.beginPath();x.arc(g+55,445,27,0,7);x.fill();x.fillStyle='#ccc';x.beginPath();x.arc(g+55,445,10,0,7);x.fill();
+rect(g+150,355,42,30,'#ddd');rect(g+25,360,28,24,'#f4c95d');
+txt(S.open?'BUKA':'TUTUP',g-58,355,'#fff',20);rect(g-70,330,82,34,S.open?'#2e8b57':'#b23a2e');txt(S.open?'BUKA':'TUTUP',g-58,355,'#fff',20);
+if(S.open||night){x.fillStyle='#ffdf8a66';x.beginPath();x.arc(g+115,350,120,0,7);x.fill()}
+if(cust){person(cust.x,445,cust.color);rect(cust.x-75,300,170,52,'#fff3d6');
+txt(cust.name,cust.x-65,322,'#332211',15);txt(menus[cust.order].icon+' '+cust.order,cust.x-65,344,'#332211',16);
+rect(cust.x-65,350,130*cust.patience/100,5,'#57a773')}
+person(px,445,'#b23a2e');
+if(cook){txt('🔥🍳 '+cook.step.join(' + '),px-80,285,'#fff',18)}
+if(weather=='Hujan'){x.strokeStyle='#cfe8ff';for(let i=0;i<90;i++){let a=(i*97+Date.now()/8)%960,b=(i*61+Date.now()/5)%540;
+x.beginPath();x.moveTo(a,b);x.lineTo(a-5,b+16);x.stroke()}}
+if(night){x.fillStyle='#10102a55';x.fillRect(0,0,960,540)}
+ui()}
+let keys={};function hold(id,k){let e=document.getElementById(id);
+e.ontouchstart=e.onmousedown=ev=>{ev.preventDefault();keys[k]=1};e.ontouchend=e.onmouseup=()=>keys[k]=0}
+hold('L','l');hold('R','r');
+setInterval(()=>{if(keys.l){px-=5;dir=-1;walk+=.35}if(keys.r){px+=5;dir=1;walk+=.35}
+px=Math.max(0,Math.min(2100,px));cam=Math.max(0,Math.min(1250,px-480));
+time+=.004;if(time>=22){time=8;S.day++;S.open=false;cust=null;weather=Math.random()<.35?'Hujan':'Cerah';msg='Tidur... Hari '+S.day;save()}
+if(S.open&&!cust&&Math.random()<.008){let orders=Object.keys(menus).slice(0,3+S.up*3);
+cust={x:px>600?250:900,name:names[Math.random()*names.length|0],order:orders[Math.random()*orders.length|0],
+patience:100,color:['#38618c','#6a994e','#bc6c25','#7b5ea7'][Math.random()*4|0]};msg='Pelanggan datang!'}
+if(cust){if(Math.abs(cust.x-700)>8)cust.x+=cust.x<700?2:-2;cust.patience-=.025;
+if(cust.patience<=0){cust=null;msg='Pelanggan pergi kelamaan 😢'}}
+draw()},30);
+function panel(html){let p=document.getElementById('panel');p.innerHTML=html;p.style.display='block'}
+function closeP(){document.getElementById('panel').style.display='none'}
+document.getElementById('A').onclick=()=>{
+if(px>1450&&px<1750)return shop();
+if(px>1800)return shop();
+if(Math.abs(px-545)>180){msg='Dekati gerobak / pasar / toko dulu';return}
+if(!S.open){S.open=true;msg='Warung BUKA! Tunggu pelanggan';save();return}
+if(cust&&Math.abs(cust.x-700)<30)return cooking();
+panel(`<h3>Gerobak Level ${S.up+1}</h3><p>Terlayani: ${S.served}</p>
+<p>${Object.entries(S.inv).map(([k,v])=>k+': '+v).join(' | ')}</p>
+<button onclick="upgrade()">Upgrade Rp ${(S.up+1)*50000}</button>
+<button onclick="closeWarung()">Tutup Warung</button><button onclick="closeP()">Kembali</button>`)};
+window.closeP=closeP;window.closeWarung=()=>{S.open=false;cust=null;msg='Warung TUTUP';save();closeP()};
+window.upgrade=()=>{let c=(S.up+1)*50000;if(S.money<c)return alert('Uang kurang');
+S.money-=c;S.up++;msg='Gerobak naik level! Menu baru kebuka';save();closeP()};
+function shop(){panel('<h3>🛒 Beli Bahan @Rp2.000</h3>'+Object.keys(S.inv).map(k=>
+`<button onclick="buy('${k}')">${k} (${S.inv[k]})</button>`).join('')+'<br><button onclick="closeP()">Kembali</button>')}
+window.buy=k=>{if(S.money<2000)return alert('Uang kurang');S.money-=2000;S.inv[k]+=3;save();shop()};
+function cooking(){cook={step:[]};let m=menus[cust.order];
+panel(`<h3>${m.icon} Masak ${cust.order}</h3><p>Urutan: <b>${m.need.join(' → ')}</b></p>
+<p id=step>Klik bahannya:</p>`+Object.keys(S.inv).map(k=>
+`<button onclick="addIng('${k}')">${k} (${S.inv[k]})</button>`).join('')+
+`<br><button onclick="serve()">🔥 SAJIKAN</button><button onclick="closeP()">Batal</button>`)}
+window.addIng=k=>{if(S.inv[k]<=0)return alert(k+' habis, beli di pasar');
+S.inv[k]--;cook.step.push(k);document.getElementById('step').textContent='Di wajan: '+cook.step.join(' + ');save()};
+window.serve=()=>{let m=menus[cust.order],ok=JSON.stringify(cook.step)==JSON.stringify(m.need);
+if(!ok){msg='Resep salah! Cek urutannya';cook.step=[];return}
+let tip=cust.patience>70?3000:0;S.money+=m.price+tip;S.served++;
+msg='Terjual! +Rp '+(m.price+tip).toLocaleString('id');cust=null;cook=null;save();closeP()};
+draw();
+</script></body></html>
